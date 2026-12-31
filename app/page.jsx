@@ -98,7 +98,64 @@ function Project({film,category,watch}) {
   </Element>
 }
 
-function Work({watch,onFashion}) {
+function PreviewProject({film,watch,playerOpen}) {
+  const card=useRef(null)
+  const clip=useRef(null)
+  const [visible,setVisible]=useState(false)
+  const [paused,setPaused]=useState(false)
+  const [ready,setReady]=useState(false)
+  const [blocked,setBlocked]=useState(false)
+  useEffect(()=>{
+    const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
+    const network=navigator.connection
+    if(!window.IntersectionObserver) return
+    let inView=false
+    const update=()=>setVisible(inView && !document.hidden && !motion.matches && !network?.saveData)
+    const observer=new IntersectionObserver(([entry])=>{
+      inView=entry.intersectionRatio>=.3
+      update()
+    },{threshold:.3})
+    observer.observe(card.current)
+    motion.addEventListener('change',update)
+    network?.addEventListener('change',update)
+    document.addEventListener('visibilitychange',update)
+    return ()=>{
+      observer.disconnect()
+      motion.removeEventListener('change',update)
+      network?.removeEventListener('change',update)
+      document.removeEventListener('visibilitychange',update)
+    }
+  },[])
+  useEffect(()=>{
+    const video=clip.current
+    if(!visible || paused || playerOpen || blocked) return
+    if(!video.hasAttribute('src')) video.src=media(film.preview,'mp4')
+    video.play().catch(error=>{if(error.name!=='AbortError') setBlocked(true)})
+    return ()=>video.pause()
+  },[visible,paused,playerOpen,blocked,film])
+  const showClip=ready && visible && !blocked
+  return <div className="project featureFilm" ref={card} data-id={film.id}>
+    <button className="featureFilmLink" onClick={()=>watch(film)} aria-label={'Watch full film, '+film.title}>
+      <span className="poster">
+        <img src={media(film.id)} alt="" loading="lazy"/>
+        <video ref={clip} aria-hidden="true" muted loop playsInline preload="none" className={showClip?'playing':''}
+          onPlaying={()=>setReady(true)} onError={()=>setBlocked(true)}/>
+      </span>
+      <span className="featureCaption">
+        <span><span className="kicker"><i/>{film.type}</span><b>{film.title}</b></span>
+        <span className="play"><span className="disc" aria-hidden="true">▶</span>Watch full film <small>{film.duration}</small></span>
+      </span>
+    </button>
+    {showClip && <button className="previewControl" onClick={()=>setPaused(!paused)}
+      aria-label={paused?'Resume preview':'Pause preview'}>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d={paused?'M3 1L15 8L3 15Z':'M3 2H6V14H3ZM10 2H13V14H10Z'}/>
+      </svg>Preview
+    </button>}
+  </div>
+}
+
+function Work({watch,onFashion,playerOpen}) {
   const [filter,setFilter]=useState('All')
   const [indexView,setIndexView]=useState(false)
   const shown=gallery.filter(entry=>filter==='All' || entry.category===filter)
@@ -120,7 +177,9 @@ function Work({watch,onFashion}) {
     </div>
     <p role="status" className="sr">{filter} · {shown.length} {shown.length===1?'film':'films'}</p>
     <div className={indexView?'filmIndex':'grid'} key={filter}>
-      {shown.map(entry=><Project key={entry.film.id} {...entry} watch={watch}/>)}
+      {shown.map(entry=>entry.film.preview && !indexView
+        ? <PreviewProject key={entry.film.id} film={entry.film} watch={watch} playerOpen={playerOpen}/>
+        : <Project key={entry.film.id} {...entry} watch={watch}/>)}
     </div>
     {filter==='Fashion' && <a className="lineLink gradeLink" href="#color" onClick={onFashion}>Explore the fashion grade <Arrow angle={90}/></a>}
   </section>
@@ -205,11 +264,11 @@ function Player({film,close,watch}) {
         <div><h2 id="film-title">{film.title}</h2><p>{film.type}</p></div>
         <button onClick={close} aria-label="Close film" className="close">×</button>
       </div>
-      {film.youtube ? <iframe title={film.title} src={embedLink(film)} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
+      {film.youtube || film.drivePlayer ? <iframe title={film.title} src={embedLink(film)} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
         failed ? <p className="failed">Playback unavailable. <a href={driveLink(film)} target="_blank" rel="noreferrer">Watch on Google Drive ↗</a></p> :
         <video src={media(film.id,'mp4')} poster={media(film.hero||film.id)} controls playsInline autoPlay onError={()=>setFailed(true)} />}
       <div className="playerFoot">
-        <a href={film.youtube?youtubeLink(film):driveLink(film)} target="_blank" className="lineLink" rel="noreferrer">{film.youtube?'Watch on YouTube':'Drive original'} <Arrow angle={-45}/></a>
+        <a href={film.youtube?youtubeLink(film):driveLink(film)} target="_blank" className="lineLink" rel="noreferrer">{film.youtube?'Watch on YouTube':film.drivePlayer?'Open in Drive':'Drive original'} <Arrow angle={-45}/></a>
         <button className="lineLink" onClick={()=>watch(next)}>Next film <Arrow/></button>
       </div>
     </div>
@@ -222,7 +281,7 @@ export default function Home(){
     <a href="#work" className="skip">Skip to selected work</a>
     <main>
       <Story watch={watch}/>
-      <Work watch={watch} onFashion={()=>setChoice("fashion")}/>
+      <Work watch={watch} playerOpen={!!film} onFashion={()=>setChoice("fashion")}/>
       <Grade watch={watch} choice={choice} setChoice={setChoice}/>
       <Profile/>
     </main>

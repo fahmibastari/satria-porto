@@ -15,7 +15,8 @@ export const grades = [
   ['temple', 'Temple', 'A dancer framed by a temple entrance'],
 ]
 export const archive = 'https://drive.google.com/drive/folders/1iALgMbzZJbrNjpQXO0OHJp2PPhyJuX1B'
-export const driveLink = film => 'https://drive.google.com/file/d/' + film.drive + '/view'
+const driveFile = film => 'https://drive.google.com/file/d/' + film.drive
+export const driveLink = film => driveFile(film) + '/view'
 export const media = (name, ext='webp') => '/media/' + name + '.' + ext
 export const number = n => String(n).padStart(2,'0')
 export const fashion = films.find(f=>f.id==='fashion')
@@ -29,14 +30,20 @@ export const lebaran = {
   youtube:'f6IwFiMtv1A',
 }
 export const youtubeLink = film => 'https://www.youtube.com/watch?v='+film.youtube
-export const embedLink = film => 'https://www.youtube-nocookie.com/embed/'+film.youtube+'?autoplay=1&playsinline=1&rel=0'
-export const categories = ['All','Commercial','Fashion','Music Video','Documentary','Wedding','Event','Travel']
-const byId = Object.fromEntries([...films,seruit,lebaran].map(f=>[f.id,f]))
+export const djp = {
+  id:'djp', title:'DJP Bengkulu & Lampung', type:'Company profile · 2020', duration:'06:04',
+  drive:'15gMGRs6gGaa3T0aEnJOa3aWoQU00LCKG', drivePlayer:true, preview:'djp-preview',
+}
+export const embedLink = film => film.drivePlayer ? driveFile(film)+'/preview'
+  : 'https://www.youtube-nocookie.com/embed/'+film.youtube+'?autoplay=1&playsinline=1&rel=0'
+export const categories = ['All','Commercial','Company Profile','Fashion','Music Video','Documentary','Wedding','Event','Travel']
+const byId = Object.fromEntries([...films,seruit,lebaran,djp].map(f=>[f.id,f]))
 export const gallery = [
   ['ride','Travel'], ['fashion','Fashion'],
   ['seruit','Music Video'], ['lebaran','Documentary'],
   ['wedding','Wedding'], ['newyear','Event'],
+  ['djp','Company Profile'],
   ['arrive','Commercial'], ['pink','Commercial'], ['remember','Commercial'],
 ].map(([id,category])=>({film:byId[id],category}))
-export const playlist = [...films,lebaran]
+export const playlist = [...films,lebaran,djp]
 export const gradeSteps = [[0,'Original'],[6,'Pass 1'],[14,'Pass 2'],[23,'Final']]

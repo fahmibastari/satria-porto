@@ -132,7 +132,7 @@ dialog{width:100vw;max-width:100%;height:100dvh;max-height:100dvh;padding:0;bord
 dialog::backdrop{background:#101010bf}
 dialog[open]{display:grid;place-items:center}
 .viewer{width:min(94vw,1280px)}
-video,.viewer iframe{display:block;border:0;width:100%;height:calc(100dvh - 175px);max-height:76dvh;object-fit:contain;background:#000}
+.viewer video,.viewer iframe{display:block;border:0;width:100%;height:calc(100dvh - 175px);max-height:76dvh;object-fit:contain;background:#000}
 .playerHead{margin-bottom:14px}
 .playerHead h2{font-size:clamp(22px,2.2vw,38px);letter-spacing:-.015em}
 .playerHead p{font-size:14px;color:#bbb;margin-top:6px}
@@ -249,6 +249,24 @@ video,.viewer iframe{display:block;border:0;width:100%;height:calc(100dvh - 175p
 .filmIndex :is(.hoverPlay,.runtime){display:none}
 .filmIndex .indexType{display:block;margin-left:auto;font:13px 'Courier New',monospace;text-transform:uppercase;color:#c5c1b9}
 .filmIndex .project:hover b{color:var(--orange)}
+.featureFilm{position:relative;grid-column:1/-1}
+.featureFilmLink{display:block;width:100%;text-align:left}
+.featureFilm .poster{aspect-ratio:2.32}
+.featureFilm video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.featureFilm video.playing{opacity:1}
+.featureCaption{display:flex;align-items:end;justify-content:space-between;gap:16px;position:absolute;inset:auto 0 0;padding:10% 3.4% 3.4%;background:linear-gradient(transparent,#000c)}
+.featureCaption b{display:block;font:400 clamp(34px,4.2vw,96px)/1.12 Anton,Impact,sans-serif;text-transform:uppercase;margin-top:14px}
+.featureCaption .play{white-space:nowrap}
+.featureCaption .disc{width:44px;background:var(--orange);color:var(--ink)}
+.featureFilmLink:hover .disc{transform:scale(1.08)}
+.previewControl{display:flex;align-items:center;gap:8px;position:absolute;top:15px;right:15px;height:44px;padding:0 15px;background:#090909c9;font:12px 'Courier New',monospace;text-transform:uppercase;letter-spacing:.06em}
+.previewControl:hover{background:var(--ink)}
+@media(max-width:760px){
+  .featureFilm .poster{aspect-ratio:1.6}
+  .featureCaption{position:static;background:none;display:block;padding:18px 0 0}
+  .featureCaption b{font-size:clamp(26px,7.4vw,44px);margin:9px 0 16px}
+  .previewControl{top:8px;right:8px;font-size:10px;padding:0 11px}
+}
 .gradeLink{justify-content:center;margin:25px auto 0;width:fit-content}
 .passes{width:100%;align-self:center;min-width:0}
 .passFrame{position:relative;aspect-ratio:16/9;background:#1e1d1b url('/media/fashion-passes.webp') no-repeat;background-size:600% 400%}
