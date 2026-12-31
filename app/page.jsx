@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { archive, driveLink, featured, films, grades, media, number } from './films.mjs'
+import { archive, driveLink, featured, grades, media, number, categories, gallery, playlist, fashion, marriott, gradeSteps, youtubeLink, embedLink } from './films.mjs'
 import { mountStory } from './story.mjs'
 
 function Arrow({angle=0}) {
@@ -74,48 +74,99 @@ function Story({watch}) {
     </div>
   </section>
 }
-function Work({watch}) {
+function Project({film,category,watch}) {
+  const [missing,setMissing]=useState(false)
+  const Element=film.external?'a':'button'
+  const attrs=film.external
+    ? {href:youtubeLink(film),target:'_blank',rel:'noreferrer'}
+    : {onClick:()=>watch(film)}
+  const poster=film.youtube ? 'https://i.ytimg.com/vi/'+film.youtube+'/hqdefault.jpg' : media(film.id)
+  return <Element {...attrs} className={'project'+(film.portrait?' portrait':'')} data-id={film.id}
+    aria-label={'Watch '+film.title+(film.external?' on YouTube in a new tab':'')+', '+category}>
+    <span className="poster">
+      {missing ? <span className="titleCard">{film.title}</span> :
+        <img src={poster} loading="lazy" alt="" className={film.youtube?'ytPoster':''}
+          onError={()=>setMissing(true)} onLoad={e=>{if(e.currentTarget.naturalWidth<180)setMissing(true)}} />}
+      <span className="runtime">{film.duration || 'YouTube'}</span>
+      <span className="hoverPlay" aria-hidden="true">{film.external?<Arrow angle={-45}/>:'▶'}</span>
+    </span>
+    <span className="info">
+      <span><b>{film.title}</b><small>{film.type}</small></span>
+      <span className="indexType">{category}</span>
+      <Arrow angle={film.external?-45:0}/>
+    </span>
+  </Element>
+}
+
+function Work({watch,onFashion}) {
+  const [filter,setFilter]=useState('All')
+  const [indexView,setIndexView]=useState(false)
+  const shown=gallery.filter(entry=>filter==='All' || entry.category===filter)
   return <section id="work" className="section">
     <div className="sectionHead">
-      <h2>Selected work<sup>06</sup></h2>
-      <a className="lineLink" href={archive} target="_blank" rel="noreferrer">Full archive <Arrow angle={-45}/></a>
+      <h2>Selected work<sup>{number(shown.length)}</sup></h2>
+      <a className="lineLink" href={archive} target="_blank" rel="noreferrer">Drive archive <Arrow angle={-45}/></a>
     </div>
-    <div className="grid">
-      {films.slice(0,6).map((film,i)=>
-        <button key={film.id} className={'project p'+i} onClick={()=>watch(film)} aria-label={'Watch '+film.title+', '+film.duration}>
-          <span className="poster">
-            <img src={media(film.id)} loading="lazy" alt="" />
-            <span className="runtime">{film.duration}</span>
-            <span className="hoverPlay" aria-hidden="true">▶</span>
-          </span>
-          <span className="info"><span><b>{film.title}</b><small>{film.type}</small></span><Arrow angle={-45}/></span>
-        </button>)}
+    <div className="tools">
+      <div className="filters" role="group" aria-label="Filter work">
+        {categories.map(category=><button key={category} aria-pressed={filter===category}
+          onClick={()=>setFilter(category)}>{category}</button>)}
+      </div>
+      <button className="viewToggle" onClick={()=>setIndexView(!indexView)} aria-label={indexView?'Show grid':'Show index'}>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
+          <path d={indexView?'M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z':'M0 2h18v2H0zM0 8h18v2H0zM0 14h18v2H0z'}/>
+        </svg>{indexView?'Grid':'Index'}
+      </button>
     </div>
+    <p role="status" className="sr">{filter} · {shown.length} {shown.length===1?'film':'films'}</p>
+    <div className={indexView?'filmIndex':'grid'} key={filter}>
+      {shown.map(entry=><Project key={entry.film.id} {...entry} watch={watch}/>)}
+    </div>
+    {filter==='Fashion' && <a className="lineLink gradeLink" href="#color" onClick={onFashion}>Explore the fashion grade <Arrow angle={90}/></a>}
   </section>
 }
-function Grade({watch}) {
-  const [choice,setChoice]=useState(0)
+
+function FashionGrade(){
+  const [frame,setFrame]=useState(14)
+  const nearest=gradeSteps.reduce((a,b)=>Math.abs(frame-a[0])<=Math.abs(frame-b[0])?a:b)
+  return <div className="passes">
+    <div className="passFrame" role="img" aria-label={'Fashion portrait, '+nearest[1]}
+      style={{backgroundPosition:(frame%6)*20+'% '+Math.floor(frame/6)*100/3+'%'}}>
+      <span className="runtime">{number(frame+1)} / 24</span>
+    </div>
+    <input type="range" min="0" max="23" step="1" aria-label="Fashion grading sequence"
+      aria-valuetext={'Frame '+(frame+1)+', '+nearest[1]} value={frame} onChange={e=>setFrame(Number(e.target.value))}/>
+    <div className="passButtons">
+      {gradeSteps.map(([i,name])=><button key={i} aria-pressed={nearest[0]===i} onClick={()=>setFrame(i)}>{name}</button>)}
+    </div>
+  </div>
+}
+function Grade({watch,choice,setChoice}) {
   const [value,setValue]=useState(45)
-  const [id,,subject]=grades[choice]
+  const fashionMode=choice==='fashion'
+  const selected=fashionMode?fashion:marriott
+  const shots=[...grades,['fashion','Fashion','A fashion portrait']]
+  const [id,,subject]=shots.find(([key])=>key===choice)
   return <section className="grade section" id="color">
     <div className="notes">
-      <p className="kicker"><i/>Marriott campaign &nbsp; / &nbsp; 2026</p>
+      <p className="kicker"><i/>{fashionMode?'Fashion film':'Marriott campaign / 2026'}</p>
       <h2>Color study</h2>
-      <p>Drag the divider to compare the original footage with the final grade.</p>
+      <p>{fashionMode?'Scrub through the grading passes or select a stage to compare skin tones and fabric color.':'Drag the divider to compare the original footage with the final grade.'}</p>
       <div className="shots">
-        {grades.map(([key,name],i)=><button key={key} aria-pressed={choice===i} onClick={()=>{setChoice(i);setValue(45)}}>
+        {shots.map(([key,name],i)=><button key={key} aria-pressed={choice===key} onClick={()=>{setChoice(key);setValue(45)}}>
           <span>{number(i+1)}</span>{name}<Arrow/>
         </button>)}
       </div>
-      <Play onClick={()=>watch(films[6])}>Play breakdown <small>01:01</small></Play>
+      <Play onClick={()=>watch(selected)}>Play breakdown <small>{selected.duration}</small></Play>
     </div>
-    <div className="comparison" style={{'--split':value+'%'}}>
-      <img src={media(id)} alt={subject+' after color grading'} loading="lazy"/>
-      <img src={media(id+'-flat')} alt={subject+' before color grading'} loading="lazy" />
-      <div className="labels kicker"><span>Original</span><span>Graded</span></div>
-      <div className="divider"><span><Arrow angle={180}/><Arrow/></span></div>
-      <input type="range" min="0" max="100" value={value} aria-label="Original footage visible" aria-valuetext={value+'% original'} onChange={e=>setValue(Number(e.target.value))}/>
-    </div>
+    {fashionMode ? <FashionGrade/> :
+      <div className="comparison" style={{'--split':value+'%'}}>
+        <img src={media(id)} alt={subject+' after color grading'} loading="lazy"/>
+        <img src={media(id+'-flat')} alt={subject+' before color grading'} loading="lazy" />
+        <div className="labels kicker"><span>Original</span><span>Graded</span></div>
+        <div className="divider"><span><Arrow angle={180}/><Arrow/></span></div>
+        <input type="range" min="0" max="100" value={value} aria-label="Original footage visible" aria-valuetext={value+'% original'} onChange={e=>setValue(Number(e.target.value))}/>
+      </div>}
   </section>
 }
 function Profile(){
@@ -147,17 +198,18 @@ function Player({film,close,watch}) {
     modal.showModal()
     return ()=>modal.close()
   },[])
-  const next=films[(films.indexOf(film)+1)%films.length]
+  const next=playlist[(playlist.indexOf(film)+1)%playlist.length]
   return <dialog ref={ref} aria-labelledby="film-title" onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="viewer">
       <div className="playerHead">
         <div><h2 id="film-title">{film.title}</h2><p>{film.type}</p></div>
         <button onClick={close} aria-label="Close film" className="close">×</button>
       </div>
-      {failed ? <p className="failed">Playback unavailable. <a href={driveLink(film)} target="_blank" rel="noreferrer">Watch on Google Drive ↗</a></p> :
+      {film.youtube ? <iframe title={film.title} src={embedLink(film)} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
+        failed ? <p className="failed">Playback unavailable. <a href={driveLink(film)} target="_blank" rel="noreferrer">Watch on Google Drive ↗</a></p> :
         <video src={media(film.id,'mp4')} poster={media(film.hero||film.id)} controls playsInline autoPlay onError={()=>setFailed(true)} />}
       <div className="playerFoot">
-        <a href={driveLink(film)} target="_blank" className="lineLink" rel="noreferrer">Drive original <Arrow angle={-45}/></a>
+        <a href={film.youtube?youtubeLink(film):driveLink(film)} target="_blank" className="lineLink" rel="noreferrer">{film.youtube?'Watch on YouTube':'Drive original'} <Arrow angle={-45}/></a>
         <button className="lineLink" onClick={()=>watch(next)}>Next film <Arrow/></button>
       </div>
     </div>
@@ -165,12 +217,13 @@ function Player({film,close,watch}) {
 }
 export default function Home(){
   const [film,watch]=useState(null)
+  const [choice,setChoice]=useState('dance')
   return <>
     <a href="#work" className="skip">Skip to selected work</a>
     <main>
       <Story watch={watch}/>
-      <Work watch={watch}/>
-      <Grade watch={watch}/>
+      <Work watch={watch} onFashion={()=>setChoice("fashion")}/>
+      <Grade watch={watch} choice={choice} setChoice={setChoice}/>
       <Profile/>
     </main>
     {film && <Player key={film.id} film={film} close={()=>watch(null)} watch={watch}/>}

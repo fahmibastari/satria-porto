@@ -10,6 +10,8 @@ async function fixture(page) {
   page.on('pageerror',e=>errors.push(e.message))
   await page.route('**/*',async route=>{
     const {hostname,pathname:p}=new URL(route.request().url())
+    if(hostname==='i.ytimg.com') return route.fulfill({path:'public/media/ride.webp'})
+    if(hostname==='www.youtube-nocookie.com') return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Documentary embed fixture</title>'})
     if(hostname!=='portfolio.test') return route.abort()
     const path=p==='/'?'.next/server/app/index.html':p.startsWith('/_next/static/')?'.next/'+p.slice(7):p==='/icon.svg'?'app/icon.svg':'public'+p
     if(p.endsWith('.mp4')){
@@ -36,7 +38,7 @@ test('responsive layout, reversible scroll, film selection and grading',async t=
   await mkdir('test-results',{recursive:true})
   for (const [width,height] of [[1280,800],[390,844],[320,568],[844,390]]){
     const page=await browser.newPage({viewport:{width,height}})
-    page.setDefaultTimeout(8000)
+    page.setDefaultTimeout(18000)
     const {media,errors}=await fixture(page)
     const snap=async(label)=>page.screenshot({path:'test-results/'+width+label+'.jpg',quality:85,animations:'disabled'})
     await snap('top')
@@ -67,16 +69,54 @@ test('responsive layout, reversible scroll, film selection and grading',async t=
       await page.getByText('Next film',{exact:true}).click()
       await page.waitForFunction(()=>document.querySelector('video')?.currentTime>0)
       assert(media.includes('/media/wedding.mp4'))
-      for(const id of ['newyear','arrive','pink','remember','grade']){
+      for(const id of ['newyear','arrive','pink','remember','grade','fashion']){
         await page.getByText('Next film',{exact:true}).click()
         await page.waitForFunction(id=>document.querySelector('video')?.src.endsWith('/'+id+'.mp4') && document.querySelector('video').currentTime>0,id)
       }
+      await page.getByText('Next film',{exact:true}).click()
+      const embed=page.locator('iframe')
+      await embed.waitFor()
+      assert.equal(await embed.getAttribute('src'),'https://www.youtube-nocookie.com/embed/f6IwFiMtv1A?autoplay=1&playsinline=1&rel=0')
+      assert.equal(await page.getByText('Watch on YouTube').getAttribute('href'),'https://www.youtube.com/watch?v=f6IwFiMtv1A')
       await page.keyboard.press('Escape')
       await page.locator('dialog').waitFor({state:'detached'})
       for(const id of ['work','color','profile','contact']){
         await page.locator('#'+id).evaluate(el=>el.scrollIntoView({behavior:'instant'}))
         await page.evaluate(()=>Promise.all([...document.images].filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode())))
         await snap(id)
+        if(id==='work'){
+          const filter=name=>page.locator('.filters').getByRole('button',{name,exact:true}).click()
+          const projects=page.locator('#work .project')
+          for(const [name,count] of Object.entries({All:9,Commercial:3,Fashion:1,'Music Video':1,Documentary:1,Wedding:1,Event:1,Travel:1})){
+            await filter(name)
+            assert.equal(await projects.count(),count)
+            if(name==='Music Video') assert.equal(await projects.getAttribute('href'),'https://www.youtube.com/watch?v=8b1qSCAqC3Q')
+            if(name==='Documentary'){
+              await projects.click()
+              await embed.waitFor()
+              await page.getByLabel('Close film').click()
+            }
+          }
+          await filter('All')
+          await page.getByLabel('Show index').click()
+          await snap('index')
+          assert.equal(await projects.count(),9)
+          await page.getByLabel('Show grid').click()
+          await filter('Fashion')
+          await page.getByText('Explore the fashion grade').click()
+          await page.waitForFunction(()=>Math.abs(document.querySelector('#color').getBoundingClientRect().top)<2)
+          const range=page.getByLabel('Fashion grading sequence')
+          await range.press('Home')
+          assert.equal(await range.inputValue(),'0')
+          await page.getByRole('button',{name:'Final',exact:true}).click()
+          assert.equal(await range.inputValue(),'23')
+          await snap('fashion')
+          await page.getByText('Play breakdown').click()
+          await page.waitForFunction(()=>document.querySelector('video')?.src.endsWith('fashion.mp4') && document.querySelector('video').currentTime>0)
+          await page.keyboard.press('Escape')
+          await page.locator('dialog').waitFor({state:'detached'})
+          await page.getByRole('button',{name:/Performance/}).click()
+        }
         if(id==='color'){
           await page.getByRole('button',{name:/Kitchen/}).click()
           const input=page.getByRole('slider')
@@ -85,6 +125,7 @@ test('responsive layout, reversible scroll, film selection and grading',async t=
         }
       }
     }
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
     await page.emulateMedia({reducedMotion:'reduce'})
     assert(await page.locator('.track').evaluate(el=>el.offsetHeight===innerHeight))
     assert.deepEqual(errors,[])

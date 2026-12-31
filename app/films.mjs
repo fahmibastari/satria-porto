@@ -6,6 +6,7 @@ export const films = [
   {id:'pink', title:'Pinktober', type:'Sports campaign', duration:'00:21', drive:'1Ep7CDBUkLPDmcviIIx-ten0PzG5tzjby', portrait:true},
   {id:'remember', title:'Marriott — Remember', type:'Hospitality campaign', duration:'00:21', drive:'1lPvLTo5UkGkQHhh9xwSQlkUKMgKg5DhG', portrait:true},
   {id:'grade', title:'Marriott — Color Study', type:'Color grading', duration:'01:01', drive:'11hdqbaQjpk6HXete1X6IIgEAW28n1mcp', hero:'dance'},
+  {id:'fashion', title:'Fashion — Color Study', type:'Fashion film · Color grading', duration:'00:31', drive:'1eHbYiYwvAln0TG6JptsG8K5xrmeaxZi7'},
 ]
 export const featured = films.slice(0,4)
 export const grades = [
@@ -17,3 +18,25 @@ export const archive = 'https://drive.google.com/drive/folders/1iALgMbzZJbrNjpQX
 export const driveLink = film => 'https://drive.google.com/file/d/' + film.drive + '/view'
 export const media = (name, ext='webp') => '/media/' + name + '.' + ext
 export const number = n => String(n).padStart(2,'0')
+export const fashion = films.find(f=>f.id==='fashion')
+export const marriott = films.find(f=>f.id==='grade')
+export const seruit = {
+  id:'seruit', title:'Seruit', type:'Sindikat Sisa Semalam · Official lyric video',
+  youtube:'8b1qSCAqC3Q', external:true,
+}
+export const lebaran = {
+  id:'lebaran', title:'Baju Lebaran', type:'Tutur Media · Episode 1',
+  youtube:'f6IwFiMtv1A',
+}
+export const youtubeLink = film => 'https://www.youtube.com/watch?v='+film.youtube
+export const embedLink = film => 'https://www.youtube-nocookie.com/embed/'+film.youtube+'?autoplay=1&playsinline=1&rel=0'
+export const categories = ['All','Commercial','Fashion','Music Video','Documentary','Wedding','Event','Travel']
+const byId = Object.fromEntries([...films,seruit,lebaran].map(f=>[f.id,f]))
+export const gallery = [
+  ['ride','Travel'], ['fashion','Fashion'],
+  ['seruit','Music Video'], ['lebaran','Documentary'],
+  ['wedding','Wedding'], ['newyear','Event'],
+  ['arrive','Commercial'], ['pink','Commercial'], ['remember','Commercial'],
+].map(([id,category])=>({film:byId[id],category}))
+export const playlist = [...films,lebaran]
+export const gradeSteps = [[0,'Original'],[6,'Pass 1'],[14,'Pass 2'],[23,'Final']]
