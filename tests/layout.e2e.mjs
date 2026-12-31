@@ -4,7 +4,7 @@ import {readFile, mkdir} from 'node:fs/promises'
 import {chromium} from 'playwright'
 
 // Serve the production build from local fixtures without a network dependency.
-async function fixture(page) {
+async function fixture(page,url='/') {
   const media=[]
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -14,7 +14,7 @@ async function fixture(page) {
     if(hostname==='drive.google.com') return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Drive preview fixture</title>'})
     if(hostname==='www.youtube-nocookie.com') return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Documentary embed fixture</title>'})
     if(hostname!=='portfolio.test') return route.abort()
-    const path=p==='/'?'.next/server/app/index.html':p.startsWith('/_next/static/')?'.next/'+p.slice(7):p==='/icon.svg'?'app/icon.svg':'public'+p
+    const path=p==='/konsep'?'.next/server/app/konsep.html':p==='/'?'.next/server/app/index.html':p.startsWith('/_next/static/')?'.next/'+p.slice(7):p==='/icon.svg'?'app/icon.svg':'public'+p
     if(p.endsWith('.mp4')){
       media.push(p)
       const body=await readFile(path)
@@ -27,9 +27,12 @@ async function fixture(page) {
     }
     return route.fulfill({path})
   })
-  await page.goto('https://portfolio.test/')
+  await page.goto('https://portfolio.test'+url)
   await page.evaluate(()=>document.fonts.ready)
-  await page.waitForFunction(()=>document.querySelector('.frame').style.width)
+  if(url==='/') {
+    await page.waitForFunction(()=>document.querySelector('.frame').style.width)
+    assert.equal(await page.locator('a[href*="/konsep"]').count(),0)
+  }
   return {media,errors}
 }
 
@@ -184,4 +187,64 @@ test('responsive layout, reversible scroll, film selection and grading',async t=
   await saver.locator('.failed a svg').waitFor()
   assert.equal((await saver.locator('.failed a').innerText()).trim(),'Watch on Google Drive')
   await saver.close()
+})
+
+test('unlisted paper edition, reel credits, filters and color controls',async t=>{
+  const browser=await chromium.launch({channel:process.env.TEST_BROWSER_CHANNEL,args:['--mute-audio']})
+  t.after(()=>browser.close())
+  await mkdir('test-results',{recursive:true})
+  for(const [width,height] of [[1280,800],[390,844],[320,568],[844,390],[1440,900],[768,1024]]){
+    const page=await browser.newPage({viewport:{width,height}})
+    page.setDefaultTimeout(8000)
+    const {media,errors}=await fixture(page,'/konsep')
+    const snap=async label=>page.screenshot({path:'test-results/paper-'+width+label+'.jpg',quality:90,animations:'disabled'})
+    await page.waitForFunction(()=>document.querySelector('#top').style.getPropertyValue('--scroll'))
+    await snap('cover')
+    assert.match(await page.locator('meta[name="robots"]').getAttribute('content'),/noindex/)
+    assert.deepEqual(media,[])
+    assert.equal(await page.locator('#films [data-id]').count(),10)
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    if(width===390||width===1280){
+      await page.getByRole('button',{name:/Play showreel/}).click()
+      await page.waitForFunction(()=>document.querySelector('dialog video')?.currentTime>0)
+      assert(media.every(m=>m==='/media/paper-reel.mp4'))
+      await page.locator('dialog video').evaluate(v=>{v.currentTime=5})
+      await page.locator('dialog').getByRole('button',{name:/Fashion/}).click()
+      assert.equal(await page.locator('dialog video').getAttribute('src'),'/media/fashion.mp4')
+      await page.keyboard.press('Escape')
+      for(const id of ['films','color','about','contact']){
+        await page.locator('#'+id).evaluate(el=>el.scrollIntoView({behavior:'instant'}))
+        await page.waitForFunction(()=>[...document.images].every(img=>{
+          const rect=img.getBoundingClientRect()
+          return rect.bottom<=0 || rect.top>=innerHeight || img.complete
+        }))
+        await snap(id)
+        if(id==='films'){
+          const filter=page.getByLabel('Filter films')
+          await filter.selectOption('Company Profile')
+          await page.getByRole('button',{name:'Pause preview'}).click()
+          assert(await page.locator('[data-id=djp] video').evaluate(v=>v.paused))
+          await page.getByRole('button',{name:'Resume preview'}).click()
+          await page.getByRole('button',{name:/Watch DJP/}).click()
+          assert.match(await page.locator('dialog iframe').getAttribute('src'),/drive\.google\.com.*preview/)
+          await page.getByLabel('Close film').click()
+          await filter.selectOption('All')
+          assert.match(await page.locator('[data-id=seruit] a').getAttribute('href'),/8b1qSCAqC3Q/)
+        }
+        if(id==='color'){
+          await page.getByRole('button',{name:/Kitchen/}).click()
+          await page.getByLabel('Original footage visible').press('End')
+          assert.equal(await page.getByRole('slider').inputValue(),'100')
+          await page.locator('#color').getByRole('button',{name:/Fashion/}).click()
+          await page.getByRole('button',{name:'Final'}).click()
+          assert.equal(await page.getByRole('slider').inputValue(),'23')
+          await page.getByText('Play breakdown').click()
+          assert.equal(await page.locator('dialog video').getAttribute('src'),'/media/fashion.mp4')
+          await page.keyboard.press('Escape')
+        }
+      }
+    }
+    assert.deepEqual(errors,[])
+    await page.close()
+  }
 })

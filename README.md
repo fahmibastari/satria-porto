@@ -12,6 +12,12 @@ Use Node.js 24 and npm. Run `npm ci`, then `npm run dev`. To check production, r
 
 For Vercel, import this repository, select the root directory and the Next.js preset, and use the default build command. No environment variables are required.
 
+## Alternate edition
+
+Open `/konsep` directly for *Cut on Paper*, an unlisted film-poster edition. It uses the same project data as the main portfolio. There is no link from the homepage. The route sets `noindex, nofollow` and is accessible to anyone with the URL.
+
+The silent 20-second montage loads only when a visitor plays the showreel. Its chapter links follow the current shot. When replacing `public/media/paper-reel.mp4`, update the chapter times in `app/konsep/edition.jsx` to match the new cut.
+
 ## How the edit works
 
 1. A full-bleed frame from *Sunday Ride — Krui* introduces the editor. Four thumbnails select different featured projects.
