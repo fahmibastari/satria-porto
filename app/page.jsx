@@ -17,9 +17,14 @@ function Mark() {
     </svg>
   </a>
 }
+function PlayIcon() {
+  return <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+    <path fill="currentColor" d="M5 2.5 18 10 5 17.5Z"/>
+  </svg>
+}
 function Play({children, onClick, label}) {
   return <button className="play" onClick={onClick} aria-label={label}>
-    <span className="disc"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 2.5 18 10 5 17.5Z"/></svg></span>{children}
+    <span className="disc"><PlayIcon/></span>{children}
   </button>
 }
 
@@ -88,7 +93,7 @@ function Project({film,category,watch}) {
         <img src={poster} loading="lazy" alt="" className={film.youtube?'ytPoster':''}
           onError={()=>setMissing(true)} onLoad={e=>{if(e.currentTarget.naturalWidth<180)setMissing(true)}} />}
       <span className="runtime">{film.duration || 'YouTube'}</span>
-      <span className="hoverPlay" aria-hidden="true">{film.external?<Arrow angle={-45}/>:'▶'}</span>
+      <span className="hoverPlay" aria-hidden="true">{film.external?<Arrow angle={-45}/>:<PlayIcon/>}</span>
     </span>
     <span className="info">
       <span><b>{film.title}</b><small>{film.type}</small></span>
@@ -143,7 +148,7 @@ function PreviewProject({film,watch,playerOpen}) {
       </span>
       <span className="featureCaption">
         <span><span className="kicker"><i/>{film.type}</span><b>{film.title}</b></span>
-        <span className="play"><span className="disc" aria-hidden="true">▶</span>Watch full film <small>{film.duration}</small></span>
+        <span className="play"><span className="disc"><PlayIcon/></span>Watch full film <small>{film.duration}</small></span>
       </span>
     </button>
     {showClip && <button className="previewControl" onClick={()=>setPaused(!paused)}
@@ -262,10 +267,14 @@ function Player({film,close,watch}) {
     <div className="viewer">
       <div className="playerHead">
         <div><h2 id="film-title">{film.title}</h2><p>{film.type}</p></div>
-        <button onClick={close} aria-label="Close film" className="close">×</button>
+        <button onClick={close} aria-label="Close film" className="close">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M5 5 19 19M5 19 19 5" fill="none" stroke="currentColor" strokeWidth="2"/>
+          </svg>
+        </button>
       </div>
       {film.youtube || film.drivePlayer ? <iframe title={film.title} src={embedLink(film)} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/> :
-        failed ? <p className="failed">Playback unavailable. <a href={driveLink(film)} target="_blank" rel="noreferrer">Watch on Google Drive ↗</a></p> :
+        failed ? <p className="failed">Playback unavailable. <a href={driveLink(film)} target="_blank" rel="noreferrer">Watch on Google Drive <Arrow angle={-45}/></a></p> :
         <video src={media(film.id,'mp4')} poster={media(film.hero||film.id)} controls playsInline autoPlay onError={()=>setFailed(true)} />}
       <div className="playerFoot">
         <a href={film.youtube?youtubeLink(film):driveLink(film)} target="_blank" className="lineLink" rel="noreferrer">{film.youtube?'Watch on YouTube':film.drivePlayer?'Open in Drive':'Drive original'} <Arrow angle={-45}/></a>

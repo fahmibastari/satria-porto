@@ -137,10 +137,10 @@ dialog[open]{display:grid;place-items:center}
 .playerHead h2{font-size:clamp(22px,2.2vw,38px);letter-spacing:-.015em}
 .playerHead p{font-size:14px;color:#bbb;margin-top:6px}
 .playerFoot{margin-top:10px}
-.close{width:46px;font-size:32px;background:#333;color:white;flex:none}
+.close{width:46px;background:#333;color:white;flex:none}
 .close:hover{background:var(--orange);color:black}
 .failed{padding:12vh 0;text-align:center}
-.failed a{text-decoration:underline}
+.failed a{display:inline-flex;align-items:center;gap:4px;text-decoration:underline;vertical-align:middle}
 @media(max-width:960px){
   .transport{grid-template-columns:1fr auto}
   .cue{display:none}
